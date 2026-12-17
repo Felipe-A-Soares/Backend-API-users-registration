@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "@prisma/orm-family-mongo": "^8.0.0-rc.28",
+    "@prisma/orm-framework": "^8.0.0-rc.28",
+    "@prisma/orm-mongo": "^8.0.0-rc.28",
+    "@prisma/orm-target-mongo": "^8.0.0-rc.28",
+    "@prisma/orm-toolchain": "^8.0.0-rc.28",
+    "axios": "^1.22.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongodb": "^7.10.1",
+    "temporal-polyfill": "^1.0.9"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "prisma": "^8.0.0-rc.43"
+  },
+  "scripts": {
+    "postinstall": "prisma skills sync || exit 0",
+    "contract:emit": "prisma contract emit",
+    "start": "node server.js"
+  }
+}
