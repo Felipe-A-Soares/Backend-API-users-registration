@@ -7,10 +7,11 @@ const APP = express();
 APP.use(express.json());
 APP.use(cors('http://localhost:3000'));
 
-// List all users 
+// List users
 APP.get('/users', async (req, res) => {
   try {
-    const users = await database.collection('users').find({}).toArray();
+    const filter = req.query.all === 'true' ? {} : { active: true };
+    const users = await database.collection('users').find(filter).toArray();
     res.json(users);
   } catch (error) {
     console.error('Failed to fetch users:', error);
@@ -25,7 +26,7 @@ APP.post('/users', async (req, res) => {
   console.log('Received request to create user:', req.body);
   
   try{
-    const newUser = req.body;
+    const newUser = { active: true, ...req.body };
     const result = await database.collection('users').insertOne(newUser);
     res.status(201).json({ message: 'User created successfully', userId: result.insertedId });
   } catch (error) {

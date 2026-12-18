@@ -7,11 +7,12 @@ const collection = "users";
 const validator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["name", "age", "email"],
+    required: ["name", "age", "email", "active"],
     properties: {
       name: { bsonType: "string" },
       age: { bsonType: ["int", "long"], minimum: 0 },
       email: { bsonType: "string" },
+      active: { bsonType: "bool" },
     },
   },
 };
@@ -31,8 +32,6 @@ if (!existingCollection) {
     validationAction: "error",
   });
   status = "created";
-} else if (existingValidator) {
-  status = "skipped_existing_validator";
 } else {
   const result = db.runCommand({
     collMod: collection,
@@ -43,7 +42,7 @@ if (!existingCollection) {
   if (result.ok !== 1) {
     throw new Error(`Could not add document validation to ${database}.${collection}.`);
   }
-  status = "validator_added";
+  status = existingValidator ? "validator_updated" : "validator_added";
 }
 
 const collectionInfo = db.getCollectionInfos({ name: collection })[0];
