@@ -7,9 +7,15 @@ const collection = "users";
 const validator = {
   $jsonSchema: {
     bsonType: "object",
-    required: ["name", "age", "email", "active"],
+    required: ["name", "cpf", "age", "email", "active"],
     properties: {
       name: { bsonType: "string" },
+      cpf: {
+        bsonType: "string",
+        minLength: 11,
+        maxLength: 11,
+        pattern: "^[0-9]{11}$",
+      },
       age: { bsonType: ["int", "long"], minimum: 0 },
       email: { bsonType: "string" },
       active: { bsonType: "bool" },
