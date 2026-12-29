@@ -79,6 +79,32 @@ The server listens on `http://localhost:3000`.
 | PATCH  | `/users/:id`      | Updates a user by MongoDB ObjectId            |
 | DELETE | `/users/:id`      | Deletes a user by MongoDB ObjectId            |
 
+### Profile Image
+
+The optional `profileImage` field accepts a base64 string or a data URL:
+
+```json
+{
+  "profileImage": "data:image/png;base64,iVBORw0KGgo..."
+}
+```
+
+For raw base64, also send `profileImageContentType`:
+
+```json
+{
+  "profileImage": "iVBORw0KGgo...",
+  "profileImageContentType": "image/png"
+}
+```
+
+Supported types are PNG, JPEG, GIF, and WebP. The decoded image must be smaller
+than 16KB. The server validates the declared type and the file signature, stores
+the bytes as BSON `Binary` (BinData), and returns `profileImage` as a data URL
+from `GET /users`.
+
+To remove a profile image, send `profileImage: null` in a PATCH request.
+
 ### Create a User
 
 ```bash
@@ -107,6 +133,14 @@ curl "http://localhost:3000/users?all=true"
 curl -X PATCH http://localhost:3000/users/<object-id> \
   -H "Content-Type: application/json" \
   -d '{"name":"Jane Smith"}'
+```
+
+To update a profile image:
+
+```bash
+curl -X PATCH http://localhost:3000/users/<object-id> \
+  -H "Content-Type: application/json" \
+  -d '{"profileImage":"data:image/png;base64,iVBORw0KGgo..."}'
 ```
 
 ### Delete a User

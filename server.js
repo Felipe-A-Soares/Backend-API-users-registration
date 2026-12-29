@@ -2,6 +2,7 @@ import express from 'express';
 import { ObjectId } from 'mongodb';
 import { database } from './db.js';
 import cors from 'cors';
+import { createProfileImageBinary, ProfileImageError, serializeProfileImage } from './profile-image.js';
 
 const APP = express();
 APP.use(express.json());
@@ -12,7 +13,7 @@ APP.get('/users', async (req, res) => {
   try {
     const filter = req.query.all === 'true' ? {} : { active: true };
     const users = await database.collection('users').find(filter).toArray();
-    res.json(users);
+    res.json(users.map(serializeProfileImage));
   } catch (error) {
     console.error('Failed to fetch users:', error);
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -23,13 +24,25 @@ APP.get('/users', async (req, res) => {
 // Create a new user
 APP.post('/users', async (req, res) => {
 
-  console.log('Received request to create user:', req.body);
-  
   try{
-    const newUser = { active: true, ...req.body };
+    const {profileImage, profileImageContentType, ...userData} = req.body;
+    const newUser = { active: true, ...userData };
+
+    if (profileImage !== undefined && profileImage !== null && profileImage !== '') {
+      const { binary, contentType } = createProfileImageBinary(profileImage, profileImageContentType);
+      newUser.profileImage = binary;
+      newUser.profileImageContentType = contentType;
+    } else if (profileImageContentType !== undefined) {
+      throw new ProfileImageError('profileImageContentType requires profileImage');
+    }
+
     const result = await database.collection('users').insertOne(newUser);
     res.status(201).json({ message: 'User created successfully', userId: result.insertedId });
   } catch (error) {
+    if (error instanceof ProfileImageError) {
+      return res.status(400).json({ error: error.message });
+    }
+
     console.error('Failed to create user:', error);
     res.status(500).json({ error: 'Failed to create user' });
   }
@@ -50,13 +63,41 @@ APP.delete('/users/:id', async (req, res) => {
 
 // Update a user by ID
 APP.patch('/users/:id', async (req, res) => {
+  
   try {
     const userId = req.params.id;
-    const updateData = req.body;
+    const {profileImage, profileImageContentType, ...updateData} = req.body;
+    const unsetData = {};
 
-    await database.collection('users').updateOne({ _id: new ObjectId(userId) }, { $set: updateData });
+    if (profileImage !== undefined) {
+      if (profileImage === null || profileImage === '') {
+        unsetData.profileImage = '';
+        unsetData.profileImageContentType = '';
+      } else {
+        const { binary, contentType } = createProfileImageBinary(profileImage,profileImageContentType,);
+        updateData.profileImage = binary;
+        updateData.profileImageContentType = contentType;
+      }
+    } else if (profileImageContentType !== undefined) {
+      throw new ProfileImageError('profileImageContentType requires profileImage');
+    }
+
+    const update = {};
+    if (Object.keys(updateData).length > 0){
+      update.$set = updateData;
+    } if (Object.keys(unsetData).length > 0){
+      update.$unset = unsetData;
+    } if (Object.keys(update).length === 0){
+      return res.json({ message: 'User updated successfully' });
+    }
+
+    await database.collection('users').updateOne({ _id: new ObjectId(userId) }, update );
     res.json({ message: 'User updated successfully' });
-  } catch (error) {
+  }catch (error){
+    if (error instanceof ProfileImageError) {
+      return res.status(400).json({ error: error.message });
+    }
+
     console.error('Failed to update user:', error);
     res.status(500).json({ error: 'Failed to update user' });
   }
